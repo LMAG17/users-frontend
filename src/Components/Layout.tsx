@@ -1,9 +1,12 @@
-import { Home, LogOut, Menu, UserPlus, X } from "lucide-react";
+import { Home, LogOut, Menu, UserPlus, X, Building } from "lucide-react";
 import { useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import { useAppDispatch, useAppSelector } from "../redux";
 import { logoutAction } from "../redux/slices/AuthSlice";
-import { userHasWritePermissions } from "../utils/permissions";
+import {
+  userHasWriteCompanyPermissions,
+  userHasWritePermissions,
+} from "../utils/permissions";
 import LogoWytech from "../assets/wytech.svg";
 
 export default function Layout() {
@@ -19,6 +22,15 @@ export default function Layout() {
             label: "Crear usuario",
             path: "/create-user",
             icon: <UserPlus size={20} />,
+          },
+        ]
+      : []),
+    ...(userHasWriteCompanyPermissions(user)
+      ? [
+          {
+            label: "Crear empresa",
+            path: "/create-company",
+            icon: <Building size={20} />,
           },
         ]
       : []),

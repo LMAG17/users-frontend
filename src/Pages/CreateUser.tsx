@@ -1,8 +1,13 @@
 import { ErrorMessage, Field, Form, Formik } from "formik";
 import { Asterisk } from "lucide-react";
 import { useNavigate } from "react-router";
+import Select from "react-select";
 import { useAppSelector } from "../redux";
-import { useCreateUserMutation, type CreateUserDTO } from "../services/api";
+import {
+  useCreateUserMutation,
+  useGetCompaniesQuery,
+  type CreateUserDTO,
+} from "../services/api";
 import { userHasWritePermissions } from "../utils/permissions";
 import { userSchema } from "../utils/schemaValidation";
 import Unauthorized from "./Unauthorized";
@@ -12,20 +17,22 @@ const initialValues: CreateUserDTO = {
   email: "",
   password: "",
   phoneNumber: "",
-  company: "",
+  company: 0,
   position: "",
 };
 
 export default function CreateUser() {
   const [createUserApi] = useCreateUserMutation();
+  const { data: companies } = useGetCompaniesQuery();
   const { user } = useAppSelector((state) => state.auth);
   const navigate = useNavigate();
   const handleSubmit = async (values: CreateUserDTO) => {
     try {
       await createUserApi(values).unwrap();
       navigate("/");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to create user:", error);
+      alert(error?.data?.message || "Failed to create user");
     }
   };
 
@@ -43,7 +50,7 @@ export default function CreateUser() {
           validationSchema={userSchema}
           onSubmit={handleSubmit}
         >
-          {() => (
+          {({ setFieldValue, values }) => (
             <Form className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700">
@@ -115,20 +122,31 @@ export default function CreateUser() {
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700">
-                  Empresa
-                  <Asterisk className="inline text-red-500" size={12} />
+              <div className="space-y-1">
+                <label className="block text-sm font-medium text-slate-700">
+                  Empresa <span className="text-rose-500">*</span>
                 </label>
-                <Field
-                  name="company"
-                  className="w-full mt-1 p-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="Ingrese empresa"
+
+                <Select
+                  options={(companies ?? []).map((company) => ({
+                    value: company.id,
+                    label: company.name,
+                  }))}
+                  value={
+                    companies?.find((opt) => opt.id == values.company) as any
+                  }
+                  onChange={(option) => {
+                    setFieldValue("company", option ? option.value : "");
+                  }}
+                  placeholder="Seleccione una empresa"
+                  className="react-select-container"
+                  classNamePrefix="react-select"
                 />
+
                 <ErrorMessage
                   name="company"
                   component="div"
-                  className="text-red-500 text-sm mt-1"
+                  className="text-sm text-rose-600"
                 />
               </div>
 

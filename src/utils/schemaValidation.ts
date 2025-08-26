@@ -21,7 +21,9 @@ export const registerSchema = Yup.object().shape({
 
 export const userSchema = Yup.object().shape({
   name: Yup.string().required("El nombre es obligatorio"),
-  email: Yup.string().email("Formato de correo electrónico no válido").required("El correo electrónico es obligatorio"),
+  email: Yup.string()
+    .email("Formato de correo electrónico no válido")
+    .required("El correo electrónico es obligatorio"),
   password: Yup.string()
     .min(6, "La contraseña debe tener al menos 6 caracteres")
     .required("La contraseña es obligatoria"),
@@ -35,4 +37,12 @@ export const userSchema = Yup.object().shape({
       }),
     })
   ),
+});
+
+export const companySchema = Yup.object({
+  name: Yup.string()
+    .trim()
+    .min(2, "Name must be at least 2 characters")
+    .max(80, "Name must be at most 80 characters")
+    .required("Company name is required"),
 });
