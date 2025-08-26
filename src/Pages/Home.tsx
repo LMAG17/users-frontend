@@ -1,13 +1,25 @@
-import { useState } from "react";
-import { useAppSelector } from "../redux";
-import { useGetCompaniesQuery, useGetUsersQuery } from "../services/api";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import { useAppDispatch, useAppSelector } from "../redux";
+import {
+  useGetCompaniesQuery,
+  useGetUserByIdQuery,
+  useGetUsersQuery,
+} from "../services/api";
+import { userHasWritePermissions } from "../utils/permissions";
+import { onUpdateUser } from "../redux/slices/AuthSlice";
 
 export default function Home() {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
   const { user } = useAppSelector((state) => state.auth);
-  const { data: users } = useGetUsersQuery();
-  const { data: companies } = useGetCompaniesQuery();
+  const { data: currentUser } = useGetUserByIdQuery(user?.id?.toString() ?? "");
+  const { data: users } = useGetUsersQuery(undefined, {
+    refetchOnFocus: true,
+  });
+  const { data: companies } = useGetCompaniesQuery(undefined, {
+    refetchOnFocus: true,
+  });
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
@@ -16,8 +28,16 @@ export default function Home() {
   const paginatedUsers = users?.slice(start, end);
 
   const onPressUser = (userId: number) => {
-    navigate(`/user-detail/${userId}`);
+    if (userHasWritePermissions(user)) {
+      navigate(`/user-detail/${userId}`);
+    }
   };
+
+  useEffect(() => {
+    if (currentUser) {
+      dispatch(onUpdateUser(currentUser!));
+    }
+  }, [currentUser]);
 
   return (
     <div className="max-w-5xl mx-auto p-6 ">

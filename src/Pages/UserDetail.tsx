@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import {
   useAssignPermissionMutation,
   useGetPermissionsQuery,
@@ -8,10 +8,14 @@ import {
   useRemovePermissionMutation,
 } from "../services/api";
 import type { Permission } from "../types/User";
+import { useAppSelector } from "../redux";
+import { userHasReadPermissions } from "../utils/permissions";
+import Unauthorized from "./Unauthorized";
 
 export default function UserDetail() {
   const userId = useParams<{ id: string }>().id;
-
+  const { user: currentUser } = useAppSelector((state) => state.auth);
+  const navigate = useNavigate();
   const { data: allPermissions } = useGetPermissionsQuery();
   const { data: user } = useGetUserByIdQuery(userId ?? "", {
     refetchOnMountOrArgChange: true,
@@ -27,17 +31,27 @@ export default function UserDetail() {
     (string | undefined)[]
   >(user?.permissions.map((p) => p.permission.name) ?? []);
 
-  const handleToggle = (perm: Permission) => {
-    const hasPerm = userPermissions.includes(perm.name);
-    let updated: (string | undefined)[];
-    if (hasPerm) {
-      updated = userPermissions.filter((p) => p !== perm.name);
-      removePermission({ userId: Number(userId!), permissionId: perm.id });
-    } else {
-      updated = [...userPermissions, perm.name];
-      assignPermission({ userId: Number(userId!), permissionId: perm.id });
+  const handleToggle = async (perm: Permission) => {
+    try {
+      const hasPerm = userPermissions.includes(perm.name);
+      let updated: (string | undefined)[];
+      if (hasPerm) {
+        updated = userPermissions.filter((p) => p !== perm.name);
+        await removePermission({
+          userId: Number(userId!),
+          permissionId: perm.id,
+        }).unwrap();
+      } else {
+        updated = [...userPermissions, perm.name];
+        await assignPermission({
+          userId: Number(userId!),
+          permissionId: perm.id,
+        }).unwrap();
+      }
+      setUserPermissions(updated);
+    } catch (error: any) {
+      alert(error.data?.message ?? "Error al actualizar permisos");
     }
-    setUserPermissions(updated);
   };
 
   useEffect(() => {
@@ -45,6 +59,11 @@ export default function UserDetail() {
       setUserPermissions(user.permissions.map((p) => p.permission.name));
     }
   }, [user]);
+
+  if (!userHasReadPermissions(currentUser)) {
+    navigate("/unauthorized");
+    return <Unauthorized />;
+  }
 
   return (
     <div className="max-w-lg mx-auto bg-white shadow rounded-2xl p-6 space-y-6 border border-slate-100">

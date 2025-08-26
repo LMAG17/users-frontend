@@ -4,12 +4,16 @@ import { companySchema } from "../utils/schemaValidation";
 import { useCreateCompanyMutation } from "../services/api";
 import type { Company } from "../types/Company";
 import { useNavigate } from "react-router";
+import { userHasWriteCompanyPermissions } from "../utils/permissions";
+import Unauthorized from "./Unauthorized";
+import { useAppSelector } from "../redux";
 
 type Props = {
   defaultName?: string;
 };
 
 export default function CompanyCreate({ defaultName = "" }: Props) {
+  const { user } = useAppSelector((state) => state.auth);
   const [createCompany] = useCreateCompanyMutation();
   const navigate = useNavigate();
 
@@ -22,6 +26,11 @@ export default function CompanyCreate({ defaultName = "" }: Props) {
       alert(err?.data?.message || "Failed to create company");
     }
   };
+
+  if (!userHasWriteCompanyPermissions(user)) {
+    navigate("/unauthorized");
+    return <Unauthorized />;
+  }
 
   return (
     <div className="min-h-[60vh] w-full grid place-items-center bg-gradient-to-b from-white to-slate-50 p-6">
